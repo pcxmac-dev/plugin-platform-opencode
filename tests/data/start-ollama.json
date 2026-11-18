@@ -1,0 +1,31 @@
+{
+  "model": "liminal/qwen3:8b",
+  "default_agent": "build",
+  "providers": {
+    "liminal": {
+      "name": "Ollama / default",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:11434/v1"
+      },
+      "models": {
+        "qwen3:8b": {
+          "modelID": "qwen3:8b",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 40960,
+            "output": 8192
+          }
+        }
+      }
+    }
+  }
+}

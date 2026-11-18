@@ -37,38 +37,44 @@ hook of its own. Valid wherever it runs: what a system lacks is a fact and a ref
 - **Use…**: one instance an inference plugin serves (asked of it through the platform, `serving`), a model it lists,
   and OpenCode's options: Context (16,384 to 2,000,000 tokens, empty: the server's word), Tools (auto, yes, no), Agent
   (build, plan), the folder's own configuration (skipped, read). Kept through your login as one pair,
-  `LIMINAL_AI_OPENCODE_USE`. A model's id holding `#` (a variant to OpenCode) is refused.
+  `LIMINAL_AI_OPENCODE_USE`. A model's id holding `#` (a variant to OpenCode), `{env:` or `{file:` is refused.
 - **Open…**: on Windows with a desktop, a console window of its own in the folder you type, `opencode --standalone`
   held open by `python -m liminal_libs.console hold` until you have read how it ended; anywhere else (Linux, a WSL
   distribution, a platform without a desktop) the lines to paste into a terminal of yours. **Command…** shows those
   lines on both, starting nothing; a key is never among them, its placeholder is.
 - **Before you use it**, a table on Main: what OpenCode does as you, the folder's own configuration, what stays on this
-  machine, its searches, its private server, the model (its context and tools), what this copy shares with an OpenCode
-  of yours, its configuration; its key and plain http where they apply.
+  machine, its searches, on Windows the programs a folder could bring, its private server, the model (its context and
+  tools), what this copy shares with an OpenCode of yours, its configuration; its key and plain http where they apply.
 
 ### How OpenCode is started
 
 `opencode --standalone` in the folder: a private OpenCode server for that start on a free port of this machine's
 127.0.0.1, behind a password it generates, ended with it; the shared background service (port 28894 on Windows, 49374
-elsewhere) is never looked for or started. Its configuration is passed at launch, and nothing is written into
-OpenCode's own files:
+elsewhere) is never looked for or started. Its configuration is passed at launch, in two parts (`files.py`), and
+nothing is written into OpenCode's own files:
 
-- one configuration folder generated for it, `<platform folder>/ai/opencode/config/opencode` (`OPENCODE_CONFIG_DIR`),
-  its `opencode.json` written whole at each Open… and Command… from what Use… keeps (`files.py`): one provider,
-  `liminal`, of OpenCode's built-in OpenAI-compatible package at the instance's `/v1` address with its one model, the
-  model's context and output, whether it calls tools; OpenCode's own look for Ollama, LM Studio and vLLM switched off;
-  every other provider and every web search provider denied by policy; web search, the update check and sharing off;
-  four asks: before a shell command, an edit, a web fetch and anything outside the folder; and, after them, the plan,
-  explore, title and summary agents' own denials said again, so that no ask loosens them;
+- what every start shares, in one configuration folder generated for it, `<platform folder>/ai/opencode/config/opencode`
+  (`OPENCODE_CONFIG_DIR`), its `opencode.json` the same for every start: OpenCode's own look for Ollama, LM Studio and
+  vLLM switched off; every provider but `liminal` and every web search provider denied by policy; web search, the
+  update check and sharing off; four asks: before a shell command, an edit, a web fetch and anything outside the
+  folder; and, after them, the plan, explore, title and summary agents' own denials said again, so that no ask loosens
+  them. Nothing in it comes from a server, a model, a folder or a choice, so it never changes under a window still
+  open (OpenCode reads that folder again whenever it changes) and no value can break it;
+- what this start is against, given to it alone in its environment (`OPENCODE_CONFIG_CONTENT`, one line of JSON) from
+  what Use… keeps when it starts: one provider, `liminal`, of OpenCode's built-in OpenAI-compatible package at the
+  instance's `/v1` address with its one model, the model's context and output, whether it calls tools; the model and
+  the agent it opens with; and the folder's `AGENTS.md` while the folder's own configuration is skipped. A later Use…,
+  Command… or Open… cannot reach a window still open, nor send its key anywhere else, and lines shown earlier carry
+  their own;
 - its own database, `config/opencode.db` (`OPENCODE_DB`): its sessions and the answers you save;
 - `OPENCODE_DISABLE_PROJECT_CONFIG=1` unless the folder's configuration is read (then the folder's `opencode.json`
-  and `.opencode` folder, whose plugins are code, are read in OpenCode's own order and can loosen the asks); its
-  `AGENTS.md`, while skipped, still given to the model, inline (`OPENCODE_CONFIG_CONTENT`);
+  and `.opencode` folder, whose plugins are code, are read in OpenCode's own order and can loosen the asks);
 - `OPENCODE_DISABLE_AUTOUPDATE`, `OPENCODE_DISABLE_MODELS_FETCH` (its model catalogue, models.opencode.ai),
   `OPENCODE_DISABLE_FREE_MODELS` and `OPENCODE_DISABLE_CLAUDE_CODE` (Claude Code's skills) set to 1;
   `OPENCODE_CLI_CONFIG_CONTENT` keeping its terminal client asking;
-- its ripgrep first on its `PATH`, the platform's own PATH after it (in the lines to paste too, so a terminal of
-  yours runs it with the platform's PATH, not its own);
+- its ripgrep first on its `PATH`, the platform's own PATH after it without an empty or a relative entry, which would
+  name the folder it is opened in (in the lines to paste too, so a terminal of yours runs it with the platform's PATH,
+  not its own);
 - the instance's key, where its inference plugin keeps one, in `LIMINAL_SERVER_KEY` alone, which the provider's
   `apiKey` names: never on its command line, in a file or in a line shown.
 
@@ -78,9 +84,12 @@ base's `dropped()`); the lines to paste unset them as a new terminal has them.
 
 Refused before a start, in words: a folder on another system's drive; a local instance that is stopped (Open… only:
 Command…'s lines are for later); a context it is not told, or one under 16,384 tokens (OpenCode keeps 16,000 free);
-anything OpenCode would substitute in its configuration (`{env:…}`, `{file:…}`) in the model's id, the folder, the
-server's name or its address; and on Windows a folder with an `rg.exe` at its top, which OpenCode would run before its
-own ripgrep.
+where OpenCode would start to substitute in its configuration (`{env:` or `{file:`, closed or not: it replaces from
+one to the next `}` anywhere after it) in the model's id, the folder, the server's name, its address or, at Open…, its
+key; and on Windows a folder holding at its top a program OpenCode would run from there before the one on its PATH,
+since it looks in the folder it is opened in first: an `rg.exe` (its searches), `git` (run without asking at the start
+of every session in a git repository) or a shell (`pwsh`, `powershell`, `bash`, `cmd`), with any ending Windows runs
+(`.exe`, `.cmd`, `.bat`, `.com` and what `PATHEXT` names).
 
 ### What it cannot make safe
 
@@ -89,9 +98,11 @@ kept for that project in this copy's database. The asks are OpenCode's own permi
 data and state folders of your home with any OpenCode of yours, and the plan agent's `~/.opencode/plan`; it reads the
 skills in `~/.agents/skills`, which no switch turns off (a `skill.use` policy names skills by their ids, which the
 plugin cannot know without reading your home, and denying them all would take OpenCode's built-in skills too).
-OpenCode's system configuration (`%ProgramData%\opencode`, `/etc/opencode`), where there is one, outranks the one
-generated here: the page says so as a problem. A key handed to it sits in its environment, where a shell command its
-agent runs could read it. Its maker's pages name no telemetry and no switch for one.
+OpenCode's system configuration folder (`%ProgramData%\opencode`, `/etc/opencode`), where there is one, is read at
+every start whatever it holds (its `opencode.json`, its plugins, which are code, its agents, commands and skills) and
+outranks the one generated here: the page says so as a problem, with what it holds, even when it holds nothing yet. A
+key handed to it sits in its environment, where a shell command its agent runs could read it. Its maker's pages name no
+telemetry and no switch for one.
 
 ## Its API
 
@@ -116,10 +127,11 @@ What it attaches to, as its page shows it (plugin API 2.2: `apis.py`, every addr
 ## Its hooks
 
 The harness base's, none of its own: `present`, `status`, `refresh` (a read), `install(accept_licence=False, log=None)`
-(a job, cancellable), `uninstall(accept_removal=False)`, `use(server, model, *values)` (its own, refusing a `#` first),
-`open(folder=None)`, `command(folder=None)` (a read), `ask_models(server)` (a read). It asks the inference plugins
-`serving` and `models_of` through the platform, keeps one pair (`LIMINAL_AI_OPENCODE_USE`) and serves no other plugin
-(`READ_HOOKS = ()`, `SERVICE_HOOKS = ()`, the base's `ASKS` and `KEEPS`: the Internal API tab's words).
+(a job, cancellable), `uninstall(accept_removal=False)`, `use(server, model, *values)` (its own, refusing a `#`,
+`{env:` or `{file:` first), `open(folder=None)`, `command(folder=None)` (a read), `ask_models(server)` (a read). It
+asks the inference plugins `serving` and `models_of` through the platform, keeps one pair (`LIMINAL_AI_OPENCODE_USE`)
+and serves no other plugin (`READ_HOOKS = ()`, `SERVICE_HOOKS = ()`, the base's `ASKS` and `KEEPS`: the Internal API
+tab's words).
 
 ## From the command line
 
@@ -145,6 +157,10 @@ sources and documentation at its tag, and is tried by the first real install and
 
 - C1: with `OPENCODE_CONFIG_DIR` set, `opencode debug paths config` prints the generated folder, and OpenCode reads
   `update`, the policies and the permissions from it.
+- That what a start is given inline (`OPENCODE_CONFIG_CONTENT`) is read as the generated file would be: its provider,
+  model and agent used, laid over the folder's file; and that a window still open, when that file is read again, keeps
+  the server it was started against (read in OpenCode's `config.ts`, `config/variable.ts` and
+  `config/plugin/provider.ts` at the tag, not run).
 - C2: the `liminal` provider answers through Ollama's, llama.cpp's and vLLM's `/v1`, and the four asks, the agents'
   denials said again and the denied providers hold in a real session, with the folder's configuration skipped.
 - The folder's `AGENTS.md`, given inline (`OPENCODE_CONFIG_CONTENT`) by its whole path, reaches the model.
@@ -165,11 +181,13 @@ sources and documentation at its tag, and is tried by the first real install and
 its versions); the cards (sound, their pages the makers', the calls they say it makes exactly the ones it made);
 the install (the build by system, processor, AVX2 and musl; each pin's address, size, sum and hosts; the pins against
 the makers' records in `tests/data`; real archives made in memory and unpacked; a wrong sum, a cancel, a failure, an
-older folder that cannot be removed; the uninstall; an OpenCode of yours never run); the start (the generated
-configuration against golden texts in `tests/data`, the exact command, environment and lines on both systems, the key
-in none of them, every refusal, every option); the page (nothing run or asked, Before you use it, Open…'s words, the
-facts, the problem, the API facts). Nothing is started, installed, downloaded or asked over the network: the shared
-guard of the library's tests, autouse here, fails a test that starts a process, opens a connection or resolves a name.
+older folder that cannot be removed; the uninstall; an OpenCode of yours never run); the start (what every start
+shares and what each is given inline against golden texts in `tests/data`, the exact command, environment and lines on
+both systems, the key in none of them, every refusal, every option); the page (nothing run or asked, Before you use
+it, Open…'s words, the facts, the problem, the API facts); the review of 0.1.0 (`tests/test_review.py`: each of its
+findings' cases, as its reviewer reproduced them, failing before its fix). Nothing is started, installed, downloaded
+or asked over the network: the shared guard of the library's tests, autouse here, fails a test that starts a process,
+opens a connection or resolves a name.
 
 ```
 cd plugin-platform-opencode

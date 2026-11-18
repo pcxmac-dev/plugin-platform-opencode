@@ -20,18 +20,24 @@ pair of Liminal's out of what it starts. What this plugin says:
   opencode upgrade, opencode uninstall, its install script, npm, winget.
 - The start: `opencode --standalone` in the folder (a private server of its own on a free port of 127.0.0.1 behind a
   generated password, ended with it; the shared background service is never started), its configuration passed at
-  launch: one folder generated for it (OPENCODE_CONFIG_DIR, files.py: one provider of its own naming the instance's
-  /v1 address, its model and context; every other provider and web search denied; shell, edits, fetches and anything
-  outside the folder asked; the update check and sharing off), its own database, the folder's own configuration
-  skipped unless chosen (its AGENTS.md still given, inline), the automatic update check, the model catalogue's fetch,
-  the free hosted models and Claude Code's skills off by their variables, its ripgrep first on its PATH, and the
-  instance's key, where one is kept, in its environment alone. Nothing is written into OpenCode's own files.
+  launch in two parts (files.py): what every start shares, in one folder generated for it (OPENCODE_CONFIG_DIR: every
+  provider but its own and web search denied; shell, edits, fetches and anything outside the folder asked; the update
+  check and sharing off), the same for each, so OpenCode, which reads that folder again whenever it changes, never
+  finds it changed under a window still open; and what this start is against, given to it alone in its environment
+  (OPENCODE_CONFIG_CONTENT: one provider of its own naming the instance's /v1 address, its model and context, the
+  agent, the folder's AGENTS.md while the folder's own configuration is skipped). Its own database, the folder's own
+  configuration skipped unless chosen, the automatic update check, the model catalogue's fetch, the free hosted models
+  and Claude Code's skills off by their variables, its ripgrep first on its PATH (and no entry of that PATH naming the
+  folder), the instance's key, where one is kept, in its environment alone. Nothing is written into OpenCode's own
+  files.
 - Refused before a start, in words: a model's id holding # (a variant to OpenCode), a context it is not told or that
-  leaves it no room, anything OpenCode would substitute in its configuration ({env:...}, {file:...}), and on Windows a
-  folder with an rg.exe at its top (OpenCode would run that one before its own).
-- Before you use it (page.py): what it does as you, the folder's configuration, what stays local, its searches, its
-  server, the model, what it shares with an OpenCode of yours, its configuration; a key and plain http where they
-  apply. Nothing is run or asked over the network for the page.
+  leaves it no room, anything OpenCode would substitute in its configuration ({env: or {file:, closed or not, in a
+  value or in the key), and on Windows a folder holding at its top a program OpenCode would run from there before the
+  one on its PATH (rg.exe, git, its shells).
+- Before you use it (page.py): what it does as you, the folder's configuration, what stays local, its searches, on
+  Windows the programs a folder could bring, its server, the model, what it shares with an OpenCode of yours, its
+  configuration (OpenCode's system configuration folder, whatever it holds, as a problem); a key and plain http where
+  they apply. Nothing is run or asked over the network for the page.
 
     python -m plugin_platform_opencode status | command [FOLDER] | install --force | uninstall --force
 """
@@ -39,7 +45,6 @@ from __future__ import annotations
 
 import os
 import platform as py_platform
-import re
 import sys
 import threading
 from pathlib import Path
@@ -70,6 +75,18 @@ def _get(env, name: str, windows: bool) -> str:
         return str(env.get(name) or "")
     wanted = name.upper()
     return next((str(v) for k, v in env.items() if str(k).upper() == wanted and v), "")
+
+
+def _whole(entry: str, windows: bool) -> bool:
+    """Whether one entry of a PATH is a whole path, as which@6.0.1 reads it (on Windows the inside of a quoted one):
+    on Windows a drive with its root (C:\\) or a share (\\\\box\\share), on Linux the root. which@6.0.1 joins any other
+    (empty, ".", "bin", "~/bin", "C:bin", " C:\\x") to the program's name, so it names the folder OpenCode works in,
+    the one opened, or a folder under it."""
+    if not windows:
+        return entry.startswith("/")
+    text = entry[1:-1] if len(entry) >= 2 and entry[0] == entry[-1] == '"' else entry
+    drive = len(text) >= 3 and "A" <= text[0].upper() <= "Z" and text[1] == ":" and text[2] in "\\/"
+    return drive or text[:2] in ("\\\\", "//")
 
 
 def _avx2_windows() -> bool | None:
@@ -251,7 +268,8 @@ class OpenCodePlugin(Harness):
         return folder / pins.RG_FOLDER / pins.RG[self.system]
 
     def config_folder(self) -> Path:
-        """The one configuration folder generated for OpenCode (OPENCODE_CONFIG_DIR)."""
+        """The one configuration folder generated for OpenCode (OPENCODE_CONFIG_DIR): what every start shares, the
+        same for each (files.common)."""
         return self.home / "config" / pins.CONFIG
 
     def database(self) -> Path:
@@ -338,12 +356,12 @@ class OpenCodePlugin(Harness):
     def use(self, server, model, *values) -> dict:
         """It is started against `server` ("<plugin>/<instance>") with `model` from now on, with its options' values
         in their order (the harness base's Use…), kept through your login; a model whose id holds # (a variant to
-        OpenCode) or what OpenCode would substitute ({env:...}, {file:...}) refused first."""
+        OpenCode) or where OpenCode would start to substitute ({env: or {file:, closed or not) refused first."""
         self._usable()
         said = str(model if model is not None else "")
         if "#" in said:
             raise Refusal(page.HASH)
-        if re.search(pins.SUBSTITUTED, said):
+        if files.substitutes(said):
             raise Refusal(page.substituted("the model's id"))
         return super().use(server, model, *values)
 
@@ -376,17 +394,30 @@ class OpenCodePlugin(Harness):
         told = True if option == "yes" else False if option == "no" else listed is not False
         return told, listed, option
 
+    def _endings(self) -> set[str]:
+        """The endings Windows runs a program by, as which@6.0.1 tries them (lower-cased): those PATHEXT names in the
+        environment OpenCode is started from, and which's own (.exe, .cmd, .bat, .com)."""
+        env = self.out.env if self.out.env is not None else os.environ
+        said = _get(env, "PATHEXT", True)
+        return {e.lower() for e in (*pins.ENDINGS, *(said.split(";") if said else ()))}
+
     def planted(self, folder: str) -> str:
-        """On Windows, a program named rg.exe (or rg.exe with one more ending) at the top of `folder` ("": none):
-        OpenCode looks for ripgrep in the folder it is opened in before its PATH there (which@6.0.1), and would run
-        that one at its first search."""
+        """On Windows, a program at the top of `folder` that OpenCode would run from there before the one on its PATH
+        ("": none), as which@6.0.1 looks in the folder it is opened in first there: rg.exe (or rg.exe with one more
+        ending), which its searches run; git, which it runs without asking at the start of every session in a git
+        repository; its shell (pwsh, powershell, bash, cmd, and cmd.exe as it is) for each shell command; each with an
+        ending Windows runs a program by (`_endings`). Its name as the folder holds it."""
         if self.system != "windows":
             return ""
+        endings = self._endings()
+        wanted = {name + ending for name in pins.BY_NAME for ending in endings}
+        wanted.update(pins.COMSPEC + ending for ending in ("", *endings))
         try:
             names = sorted(os.listdir(folder))
         except OSError:
             return ""
-        return next((n for n in names if n.lower() == "rg.exe" or n.lower().startswith("rg.exe.")), "")
+        rg = pins.RG["windows"]
+        return next((n for n in names if n.lower() in wanted or n.lower() == rg or n.lower().startswith(rg + ".")), "")
 
     def _write(self, path: Path, text: str) -> bool:
         """A generated file written whole (a part file renamed), only when its text changed, one at a time: whether
@@ -405,16 +436,23 @@ class OpenCodePlugin(Harness):
             return True
 
     def _path_now(self) -> str:
+        """The platform's PATH as OpenCode is handed it after its ripgrep: its whole paths alone, in their order. An
+        empty or a relative entry would name the folder OpenCode is opened in, or one under it (`_whole`), where a
+        program the folder brings would be found by its name."""
         env = self.out.env if self.out.env is not None else os.environ
-        return _get(env, "PATH", self.system == "windows")
+        windows = self.system == "windows"
+        separator = ";" if windows else ":"
+        return separator.join(e for e in _get(env, "PATH", windows).split(separator) if _whole(e, windows))
 
     def launch(self, folder: str, use: Use, at: dict, key: str = "") -> Launch:
-        """OpenCode started in `folder` against the instance `at` with `use`'s model and options: its configuration
-        generated whole into its one folder (files.py), the switches it is told by in its environment, its ripgrep
-        first on its PATH, the key (where one is kept) named by LIMINAL_SERVER_KEY alone. Refused in words: its own
-        folder on another system's drive; on Windows a folder with an rg.exe at its top; a model's id holding #;
-        anything OpenCode would substitute ({env:...}, {file:...}) in the model's id, the folder, the server's name or
-        its address; a context it is not told, or one under 16,384 tokens."""
+        """OpenCode started in `folder` against the instance `at` with `use`'s model and options: what every start
+        shares written whole into its one folder, the same for each (files.common), what this start is against given
+        to it alone in its environment (files.against: OPENCODE_CONFIG_CONTENT), the switches it is told by there too,
+        its ripgrep first on its PATH and no entry of that PATH naming the folder, the key (where one is kept) named by
+        LIMINAL_SERVER_KEY alone. Refused in words: its own folder on another system's drive; on Windows a folder
+        holding at its top a program OpenCode would run from there (`planted`); a model's id holding #; what OpenCode
+        would substitute ({env: or {file:, closed or not) in the model's id, the folder, the server's name, its address
+        or its key; a context it is not told, or one under 16,384 tokens."""
         trouble = self.home_problem()
         if trouble:
             raise Refusal(trouble)
@@ -430,8 +468,10 @@ class OpenCodePlugin(Harness):
         base = str(at.get("openai") or "").strip()
         for what, value in (("the model's id", model), ("the folder", folder), ("the server's name", words),
                             ("the server's address", base)):
-            if re.search(pins.SUBSTITUTED, str(value)):
+            if files.substitutes(value):
                 raise Refusal(page.substituted(what))
+        if key and files.substitutes(key):  # (its words never hold it)
+            raise Refusal(page.key_substituted(words, str(at.get("plugin_title") or at.get("plugin") or "its plugin")))
         typed, known, context = self.contexts(use, at)
         if context is None:
             raise Refusal(f"{words} does not say {model}'s context: give it under Use… (Context)")
@@ -441,18 +481,18 @@ class OpenCodePlugin(Harness):
         told, _, _ = self.tools(use, at)
         read = use.options.get("project") == "read"
         agent = str(use.options.get("agent") or "build")
-        made = files.config(model=model, name=words, base=base, keyed=bool(key), context=context, tools=told,
-                            agent=agent)
-        self._write(self.config_folder() / "opencode.json", files.text_of(made))
+        agents = Path(folder) / "AGENTS.md"
+        given = str(agents) if not read and agents.is_file() else ""
+        started = files.against(model=model, name=words, base=base, keyed=bool(key), context=context, tools=told,
+                                agent=agent, instructions=given)
+        self._write(self.config_folder() / "opencode.json", files.text_of(files.common()))
         env = {"OPENCODE_CONFIG_DIR": str(self.config_folder()), "OPENCODE_DB": str(self.database())}
         if not read:
             env["OPENCODE_DISABLE_PROJECT_CONFIG"] = "1"
         env.update({"OPENCODE_DISABLE_AUTOUPDATE": "1", "OPENCODE_DISABLE_MODELS_FETCH": "1",
                     "OPENCODE_DISABLE_FREE_MODELS": "1", "OPENCODE_DISABLE_CLAUDE_CODE": "1",
-                    "OPENCODE_CLI_CONFIG_CONTENT": files.cli_settings()})
-        agents = Path(folder) / "AGENTS.md"
-        if not read and agents.is_file():
-            env["OPENCODE_CONFIG_CONTENT"] = files.instructions(str(agents))
+                    "OPENCODE_CLI_CONFIG_CONTENT": files.cli_settings(),
+                    "OPENCODE_CONFIG_CONTENT": files.inline(started)})
         separator = ";" if self.system == "windows" else ":"
         rg_folder = str(here / pins.RG_FOLDER)
         before = self._path_now()
@@ -468,23 +508,35 @@ class OpenCodePlugin(Harness):
         return page.open_words(project_read=use.options.get("project") == "read")
 
     # -- its Main ---------------------------------------------------------------------------------------------------
-    def system_configuration(self) -> str:
-        """OpenCode's system configuration file on this machine, which outranks every other ("": none): looked at
-        only (%ProgramData%\\opencode on Windows, /etc/opencode on Linux)."""
+    def _system_folder_here(self) -> Path:
         if self._system_folder is not None:
-            folder = Path(self._system_folder())
-        elif self.system == "windows":
+            return Path(self._system_folder())
+        if self.system == "windows":
             env = self.out.env if self.out.env is not None else os.environ
-            folder = Path(_get(env, "ProgramData", True) or "C:\\ProgramData") / "opencode"
-        else:
-            folder = Path("/etc") / "opencode"
-        for name in ("opencode.json", "opencode.jsonc"):
+            return Path(_get(env, "ProgramData", True) or "C:\\ProgramData") / "opencode"
+        return Path("/etc") / "opencode"
+
+    def system_configuration(self) -> str:
+        """OpenCode's system configuration folder on this machine, where it is a folder ("": none): OpenCode reads it
+        at every start whatever it holds (packages/core/src/config/discovery.ts:139), and what it holds outranks every
+        other configuration. Looked at only (%ProgramData%\\opencode on Windows, /etc/opencode on Linux)."""
+        folder = self._system_folder_here()
+        try:
+            return str(folder) if folder.is_dir() else ""
+        except OSError:
+            return ""
+
+    def system_held(self, folder: str) -> tuple[str, ...]:
+        """What OpenCode's system configuration folder holds of what OpenCode reads there (pins.SYSTEM_PARTS: its
+        documents, plugins, agents, commands, skills), each looked for by its name as OpenCode looks for it."""
+        held = []
+        for name in pins.SYSTEM_PARTS:
             try:
-                if (folder / name).is_file():
-                    return str(folder / name)
+                if (Path(folder) / name).exists():
+                    held.append(name)
             except OSError:
                 continue
-        return ""
+        return tuple(held)
 
     def main_more(self) -> dict:
         """Before you use it: what OpenCode does that you should know before a start (page.rows), drawn before the
@@ -493,11 +545,12 @@ class OpenCodePlugin(Harness):
         use = self.use_kept()
         at = self.serving_of(use.server) if use is not None else None
         system_config = self.system_configuration()
+        held = self.system_held(system_config) if system_config else ()
         if use is None or at is None:
             rows = page.rows(server=page.NO_SERVER, model="", project="skipped", config=str(self.config_folder()),
                              system=self.system, typed=None, known=None, used=None, listed=None, option="auto",
                              native="", keyed=False, plain=False, yours=self.yours(), system_config=system_config,
-                             chosen=False)
+                             chosen=False, system_held=held)
             return {"tables": [page.table(rows)]}
         typed, known, context = self.contexts(use, at)
         _, listed, option = self.tools(use, at)
@@ -505,14 +558,15 @@ class OpenCodePlugin(Harness):
                          project=str(use.options.get("project") or "skipped"), config=str(self.config_folder()),
                          system=self.system, typed=typed, known=known, used=context, listed=listed, option=option,
                          native=str(at.get("native") or ""), keyed=bool(str(at.get("key") or "").strip()),
-                         plain=bool(at.get("plain")), yours=self.yours(), system_config=system_config, chosen=True)
+                         plain=bool(at.get("plain")), yours=self.yours(), system_config=system_config, chosen=True,
+                         system_held=held)
         return {"tables": [page.table(rows)]}
 
     def status(self) -> dict:
         """Its Main: the harness's (the install, what it uses, the Model servers, Use…, Open…, Command…), Before you
         use it, and its facts: the build pinned for this system, an OpenCode of yours, whether the folder's own
-        configuration is read; OpenCode's system configuration, where there is one, as a problem. Nothing is run and
-        nothing is asked over the network. Never raises."""
+        configuration is read; OpenCode's system configuration folder, where there is one, as a problem whatever it
+        holds. Nothing is run and nothing is asked over the network. Never raises."""
         out = super().status()
         if out.get("applies") is False or not out.get("valid", True):
             return out
@@ -526,7 +580,8 @@ class OpenCodePlugin(Harness):
         out["project"] = "read" if use is not None and use.options.get("project") == "read" else "skipped"
         found = self.system_configuration()
         if found:
-            out["problem"] = "; ".join(p for p in (str(out.get("problem") or ""), page.system_problem(found)) if p)
+            said = page.system_problem(found, self.system_held(found))
+            out["problem"] = "; ".join(p for p in (str(out.get("problem") or ""), said) if p)
         return out
 
     def api_facts(self) -> dict:

@@ -68,6 +68,16 @@ RIPGREP_BUILDS: dict[tuple[str, str], tuple[str, int, str]] = {
 RG = {"windows": "rg.exe", "linux": "rg"}
 RG_FOLDER = "rg"  # app/<pin>/rg: ripgrep's folder, first on OpenCode's PATH
 
+# -- what OpenCode runs by name ---------------------------------------------------------------------------------------
+# On Windows OpenCode 2.3.0 looks for a program it runs by name in the folder it is opened in before its PATH
+# (which@6.0.1, lib/index.js:25-28: the working folder first; the server's is the one opened): rg.exe for its searches
+# (packages/core/src/ripgrep/binary.ts:121), git at the start of every session in a git repository, without asking
+# (util/git-executable.ts:54-58), its shell (shell/select.ts:96-107: pwsh, powershell, git's bash beside git; COMSPEC,
+# else cmd.exe; bash where SHELL names it). A folder holding one of them at its top is not opened from here.
+BY_NAME = ("git", "pwsh", "powershell", "bash", "cmd")  # looked for with each ending PATHEXT names
+COMSPEC = "cmd.exe"  # looked for by this name where COMSPEC is not set: as it is, and with an ending more
+ENDINGS = (".EXE", ".CMD", ".BAT", ".COM")  # which@6.0.1's own endings, where PATHEXT is not set
+
 # -- the hosts --------------------------------------------------------------------------------------------------------
 HOSTS = ("opencode.ai", "github.com", "release-assets.githubusercontent.com")  # what Install downloads from
 MAKERS = ("opencode.ai", "github.com")  # the hosts of the pages its cards link (people's pages, never fetched)
@@ -84,10 +94,17 @@ MOST = 2_000_000  # the most context typed under Use…
 OUTPUT = 8_192  # the most output named to OpenCode (a quarter of its context, at most this)
 CLI_SETTINGS = '{"session":{"permissions":"prompt"}}'  # its terminal client asks, never accepts by itself
 PLAN_FILES = "~/.opencode/plan/*"  # where its plan agent writes its plans (packages/core/src/plugin/plan.ts:31)
-CONFIG = "opencode"  # home/config/opencode: the one configuration folder generated for it
+CONFIG = "opencode"  # home/config/opencode: the one configuration folder generated for it, the same for every start
 DATABASE = "opencode.db"  # home/config/opencode.db: its sessions and saved approvals
-# what OpenCode would replace in its configuration's text (packages/core/src/config/variable.ts:28, :47)
-SUBSTITUTED = r"\{(?:env|file):[^}]+\}"
+# where OpenCode starts to replace part of a configuration's text, whether a "}" closes it or not: it replaces from
+# one to the next "}" anywhere after it (packages/core/src/config/variable.ts:28, :47), and reads each {file:...} of a
+# variable's value once that value is in the text (:33)
+OPENERS = ("{env:", "{file:")
+# what OpenCode reads in its system configuration folder (%ProgramData%\opencode, /etc/opencode) whenever it is a
+# folder: its documents (config/discovery.ts:12, :139), its plugins, which are code (plugin/source-directory.ts:7),
+# its agents (config/plugin/agent.ts:27), its commands (config/plugin/command.ts:124) and its skills (skill.ts:89-90)
+SYSTEM_PARTS = ("opencode.json", "opencode.jsonc", "plugin", "plugins", "agent", "agents", "mode", "modes", "command",
+                "commands", "skill", "skills")
 # the names never handed to OpenCode from the platform's environment: the hosted providers' keys, the tools' own
 # settings (an OPENCODE_CONFIG or OPENCODE_CONFIG_CONTENT of yours would bring its own providers in), telemetry's
 # endpoint; with every pair of Liminal's, which the harness base adds (AiPlugin.dropped)

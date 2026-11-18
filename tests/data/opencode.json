@@ -1,7 +1,5 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "liminal/Qwen3-Coder-30B-A3B-Q4_K_M",
-  "default_agent": "build",
   "update": "disable",
   "share": "disabled",
   "websearch": false,
@@ -10,34 +8,6 @@
     "-opencode.provider.lmstudio",
     "-opencode.provider.vllm"
   ],
-  "providers": {
-    "liminal": {
-      "name": "llama.cpp / gpu",
-      "package": "@opencode/ai/providers/openai-compatible",
-      "settings": {
-        "baseURL": "http://127.0.0.1:9931/v1",
-        "apiKey": "{env:LIMINAL_SERVER_KEY}"
-      },
-      "models": {
-        "Qwen3-Coder-30B-A3B-Q4_K_M": {
-          "modelID": "Qwen3-Coder-30B-A3B-Q4_K_M",
-          "capabilities": {
-            "tools": true,
-            "input": [
-              "text"
-            ],
-            "output": [
-              "text"
-            ]
-          },
-          "limit": {
-            "context": 65536,
-            "output": 8192
-          }
-        }
-      }
-    }
-  },
   "policies": [
     {
       "action": "provider.use",

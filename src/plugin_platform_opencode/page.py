@@ -32,8 +32,11 @@ LOCAL = ("Only {server} can be used: every other provider is denied by policy, a
 SEARCHES = ("Its grep and glob tools, and its file finding (on Windows, and on Linux outside a git repository), run "
             "ripgrep, which OpenCode would download from github.com by itself at its first search: this copy brings "
             f"ripgrep {RIPGREP} with it, first on its PATH, so it fetches none.")
-PLANTED = (" On Windows it runs an rg.exe lying at the top of the folder it is opened in before its own, so such a "
-           "folder is not opened from here.")
+PROGRAMS = ("On Windows OpenCode looks for a program it runs by name in the folder it is opened in before its PATH: "
+            "rg.exe for its searches, git, which it runs without asking at the start of every session in a git "
+            "repository, and its shell (pwsh, powershell, bash, cmd) for each shell command. A folder holding one of "
+            "them at its top, with an ending Windows runs (.exe, .cmd, .bat, .com, or another PATHEXT names), is not "
+            "opened from here.")
 SERVER = ("Each start runs a private OpenCode server on a free port of this machine's 127.0.0.1, behind a generated "
           "password, which ends with it. The shared background service is never started from here.")
 MODEL = "It needs a model that calls tools and a context it is told correctly: under 32,000 tokens leaves little room."
@@ -41,9 +44,11 @@ SHARED = ("This copy has its own program, configuration folder ({config}) and da
           "shares the cache, data and state folders in your home (~/.cache/opencode, ~/.local/share/opencode with its "
           "log, ~/.local/state/opencode) and the plan agent's ~/.opencode/plan, and it reads the skills in "
           "~/.agents/skills, which no switch turns off; Claude Code's skills (~/.claude/skills) are not read.")
-CONFIGURED = ("Generated in {config} at each Open… and Command…, from what Use… keeps: OpenCode reads it again when "
-              "it changes, so a window still open follows a new choice once another is opened. OpenCode's system "
-              "configuration ({system}), where there is one, outranks it.")
+CONFIGURED = ("Generated in {config}: what every start shares (its asks, its policies, its switches), the same for "
+              "each, so a window still open never finds it changed. What a start is against (the server's address, "
+              "the model, the agent) is handed to that start alone, in its environment, from what Use… keeps then: a "
+              "later Use…, Command… or Open… changes neither the server a window still open asks nor where its key "
+              "goes. OpenCode's system configuration folder ({system}), where there is one, outranks both.")
 PLAIN = "{server} is asked over plain http on another machine: prompts and code can be read on the way."
 KEYED = ("{server}'s key reaches OpenCode in its environment alone (LIMINAL_SERVER_KEY), never in a file or on its "
          "command line; a shell command its agent runs could read it there.")
@@ -91,17 +96,29 @@ def tools_words(server: str, model: str, *, listed: bool | None, option: str, na
             f"and its agent cannot act if it does not{vllm}.")
 
 
+def holding(held) -> str:
+    """What OpenCode's system configuration folder holds of what OpenCode reads there, in words."""
+    names = [str(n) for n in held or ()]
+    if not names:
+        return "empty now"
+    return "holding " + (names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1])
+
+
 def rows(*, server: str, model: str, project: str, config: str, system: str, typed: int | None, known: int | None,
          used: int | None, listed: bool | None, option: str, native: str, keyed: bool, plain: bool, yours: str,
-         system_config: str, chosen: bool) -> list[list[str]]:
+         system_config: str, chosen: bool, system_held: tuple[str, ...] = ()) -> list[list[str]]:
     """The rows of Before you use it, in the order a user reads them: what OpenCode may do as you, the folder's own
-    configuration, what stays on this machine, its searches, its server, the model, what it shares with an OpenCode of
-    yours, its configuration; a key, plain http, the model's tools and an OpenCode of yours only where they apply."""
+    configuration, what stays on this machine, its searches, on Windows the programs a folder could bring, its server,
+    the model, what it shares with an OpenCode of yours, its configuration (with OpenCode's system configuration
+    folder, `system_config`, and what it holds, `system_held`, where there is one); a key, plain http, the model's
+    tools and an OpenCode of yours only where they apply."""
     out = [row("It acts as you", SANDBOX),
            row("The folder's own configuration", READ if project == "read" else SKIPPED),
            row("Local only", LOCAL.format(server=server)),
-           row("Its searches", SEARCHES + (PLANTED if system == "windows" else "")),
-           row("A server of its own", SERVER)]
+           row("Its searches", SEARCHES)]
+    if system == "windows":
+        out.append(row("Programs in the folder", PROGRAMS))
+    out.append(row("A server of its own", SERVER))
     if chosen:
         out.append(row("The model", f"{MODEL} " + context_words(server, model, typed=typed, known=known, used=used)))
         tools = tools_words(server, model, listed=listed, option=option, native=native)
@@ -119,7 +136,8 @@ def rows(*, server: str, model: str, project: str, config: str, system: str, typ
     out.append(row("What it shares with an OpenCode of yours", shared))
     configured = CONFIGURED.format(config=config, system=SYSTEMS.get(system, SYSTEMS["linux"]))
     if system_config:
-        configured += f" {system_config} is there now: it outranks this one, and can loosen what is tightened here."
+        configured += (f" {system_config} is there now ({holding(system_held)}): it outranks this one and can loosen "
+                       "what is tightened here, and a plugin in it is code OpenCode runs.")
     out.append(row("Its configuration", configured))
     return out
 
@@ -163,11 +181,26 @@ def substituted(what: str) -> str:
             "value or a file's contents: it is not handed to OpenCode")
 
 
+def key_substituted(server: str, plugin: str) -> str:
+    return (f"{server}'s key holds {{env:…}} or {{file:…}}, which OpenCode replaces with a variable's value or a "
+            "file's contents once the key is in its configuration: it is not handed to OpenCode (keep its key again "
+            f"on {plugin}'s page)")
+
+
 def planted(folder: str, name: str) -> str:
+    """Why a folder holding the program `name` at its top is not opened (Windows), with what OpenCode would run it
+    for: ripgrep's searches (rg.exe), the start of a session (git), a shell command (pwsh, powershell, bash, cmd)."""
+    low = name.lower()
+    if low.startswith("rg.exe"):
+        instead = "its own ripgrep, at its first search"
+    elif low.split(".")[0] == "git":
+        instead = "the git on its PATH, at the start of every session in a git repository and without asking"
+    else:
+        instead = "the shell on its PATH, for each shell command its agent runs"
     return (f"{folder} holds {name} at its top, and OpenCode on Windows runs a program of that name from the folder "
-            "it is opened in before its own ripgrep, at its first search: move it, or open another folder")
+            f"it is opened in before {instead}: move it, or open another folder")
 
 
-def system_problem(path: str) -> str:
-    return (f"OpenCode's system configuration {path} is there: it outranks what is generated here and can loosen it "
-            "(Before you use it)")
+def system_problem(folder: str, held=()) -> str:
+    return (f"OpenCode's system configuration folder {folder} is there ({holding(held)}): every start reads it, and "
+            "what it holds outranks what is generated here and can loosen it (Before you use it)")

@@ -42,15 +42,18 @@ def test_before_you_use_it_for_ollama_found_here(windows):
     chosen(p)
     said = rows(p.status())
     assert list(said) == ["It acts as you", "The folder's own configuration", "Local only", "Its searches",
-                          "A server of its own", "The model", "What it shares with an OpenCode of yours",
-                          "Its configuration"]
+                          "Programs in the folder", "A server of its own", "The model",
+                          "What it shares with an OpenCode of yours", "Its configuration"]
     assert said["It acts as you"] == page.SANDBOX and "does not sandbox its agent" in said["It acts as you"]
     assert "Allow always is kept for the folder's project" in said["It acts as you"]  # finding 15
     assert said["The folder's own configuration"] == page.SKIPPED
     assert said["Local only"].startswith("Only Ollama / default can be used: every other provider is denied by policy")
     assert "models.opencode.ai" in said["Local only"] and "its /update) still asks opencode.ai" in said["Local only"]
     assert "this copy brings ripgrep 15.1.0 with it, first on its PATH, so it fetches none" in said["Its searches"]
-    assert said["Its searches"].endswith("so such a folder is not opened from here.")  # Windows' rg.exe
+    programs = said["Programs in the folder"]  # the review's finding 2: what a folder could bring on Windows
+    assert programs == page.PROGRAMS and programs.endswith("is not opened from here.")
+    for name in ("rg.exe", "git", "pwsh", "powershell", "bash", "cmd", "without asking"):
+        assert name in programs, name
     assert said["A server of its own"] == page.SERVER and "127.0.0.1" in said["A server of its own"]
     assert said["The model"] == (f"{page.MODEL} It is told 40,960 tokens of context (as Ollama / default says it) "
                                  "and 8,192 of output.")
@@ -59,6 +62,9 @@ def test_before_you_use_it_for_ollama_found_here(windows):
     assert "Claude Code's skills (~/.claude/skills) are not read" in shared and "never meet" not in shared
     assert str(p.home / "config" / "opencode") in said["Its configuration"]
     assert "%ProgramData%\\opencode" in said["Its configuration"]
+    # the review's finding 1: what a later choice does to a window still open, said as it now is
+    assert ("a later Use…, Command… or Open… changes neither the server a window still open asks nor where its key "
+            "goes") in said["Its configuration"] and "follows a new choice" not in said["Its configuration"]
 
 
 def test_before_you_use_it_for_a_keyed_llama_cpp_and_a_remote_vllm(linux):
@@ -72,7 +78,7 @@ def test_before_you_use_it_for_a_keyed_llama_cpp_and_a_remote_vllm(linux):
     assert "vLLM" not in said["The model's tools"]
     assert said["The model"].endswith("It is told 65,536 tokens of context (as llama.cpp / gpu says it) and 8,192 of "
                                       "output.")
-    assert not said["Its searches"].endswith("not opened from here.")  # (Linux: its PATH alone)
+    assert "Programs in the folder" not in said  # (Linux: its PATH alone, no entry of it naming the folder)
     chosen(p, "vllm/box", "Qwen/Qwen3-8B")
     said = rows(p.status())
     assert said["Plain http"] == ("vLLM / box is asked over plain http on another machine: prompts and code can be "
@@ -147,11 +153,17 @@ def test_its_facts_and_its_problem(windows, tmp_path):
     system.mkdir()
     (system / "opencode.json").write_text("{}", encoding="utf-8")
     status = p.status()
-    assert status["problem"] == (f"OpenCode's system configuration {system / 'opencode.json'} is there: it outranks "
-                                 "what is generated here and can loosen it (Before you use it)")
-    assert rows(status)["Its configuration"].endswith(f"{system / 'opencode.json'} is there now: it outranks this one, "
-                                                      "and can loosen what is tightened here.")
+    assert status["problem"] == (f"OpenCode's system configuration folder {system} is there (holding opencode.json): "
+                                 "every start reads it, and what it holds outranks what is generated here and can "
+                                 "loosen it (Before you use it)")
+    assert rows(status)["Its configuration"].endswith(f"{system} is there now (holding opencode.json): it outranks "
+                                                      "this one and can loosen what is tightened here, and a plugin in "
+                                                      "it is code OpenCode runs.")
     assert status["valid"] is True  # valid all the same (A.2)
+    for name in ("opencode.jsonc", "plugin", "agents", "mode", "commands", "skills"):
+        (system / name).mkdir()
+    assert p.system_held(str(system)) == ("opencode.json", "opencode.jsonc", "plugin", "agents", "mode", "commands",
+                                          "skills")  # each of what OpenCode reads there, in its order
 
 
 def test_its_api_facts_ask_nothing(windows):

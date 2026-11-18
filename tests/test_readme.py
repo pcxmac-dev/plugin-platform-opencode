@@ -35,7 +35,19 @@ def test_ripgrep_and_the_agents_denials_are_said():
     readme = words("README.md")
     assert "without one it downloads it from github.com by itself at its first search" in readme
     assert "the plan, explore, title and summary agents' own denials said again" in readme
-    assert "a folder with an `rg.exe` at its top" in readme
+
+
+def test_the_reviews_fixes_are_said():
+    """The review of 0.1.0 (tests/test_review.py): each fix in the README and the CHANGELOG, in the user's words."""
+    readme, changelog = words("README.md"), words("CHANGELOG.md")
+    assert "what this start is against, given to it alone in its environment (`OPENCODE_CONFIG_CONTENT`" in readme
+    assert "A later Use…, Command… or Open… cannot reach a window still open, nor send its key anywhere else" in readme
+    assert ("an `rg.exe` (its searches), `git` (run without asking at the start of every session in a git repository) "
+            "or a shell (`pwsh`, `powershell`, `bash`, `cmd`)") in readme
+    assert "without an empty or a relative entry, which would name the folder it is opened in" in readme
+    assert "(`{env:` or `{file:`, closed or not" in readme
+    assert "is read at every start whatever it holds" in readme
+    assert "After the review of this release as first built (daa3b9e), before it landed" in changelog
 
 
 def test_no_line_is_longer_than_120_characters():

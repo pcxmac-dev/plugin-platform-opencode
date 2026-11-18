@@ -1,0 +1,31 @@
+{
+  "model": "liminal/Qwen/Qwen3-8B",
+  "default_agent": "build",
+  "providers": {
+    "liminal": {
+      "name": "vLLM / box",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://gpu-box.example.test:8000/v1"
+      },
+      "models": {
+        "Qwen/Qwen3-8B": {
+          "modelID": "Qwen/Qwen3-8B",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        }
+      }
+    }
+  }
+}
