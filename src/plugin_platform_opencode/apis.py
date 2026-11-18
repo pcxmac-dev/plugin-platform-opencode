@@ -1,0 +1,159 @@
+"""What the OpenCode plugin attaches to (plugin API 2.2; the user, 2026-11-11: "each plugin should reflect the the API
+its attached to, and present links that provide documentation ... it should also expose more of what the API is
+about"): OpenCode itself, the command it starts, and the files Install downloads. Each part of each is named with what
+the plugin does with it, each call it makes with what it makes it for, and the notable calls it does not make. The
+pages are the maker's own (OpenCode 2's documentation, its release at v2.3.0, its repository, ripgrep's release), each
+answering on 2026-11-18 (liminal_libs.sources.apis.dead_links checks them, LIMINAL_VENDOR_PAGES=1)."""
+from __future__ import annotations
+
+from liminal_libs.sources.apis import Api, Area, Call, Link
+
+from .constants import PIN, RIPGREP
+
+VERIFIED = "2026-11-18"
+OPENCODE = "OpenCode"
+DOWNLOADS = "Downloads"
+
+_DOCS = "https://opencode.ai/docs/"
+_REPO = "https://github.com/anomalyco/opencode"
+_RELEASE = "https://github.com/anomalyco/opencode/releases/tag/v2.3.0"
+_RG_RELEASE = "https://github.com/BurntSushi/ripgrep/releases/tag/15.1.0"
+
+
+def _page(path: str) -> str:
+    return _DOCS + path
+
+
+OPENCODE_API = Api(
+    name=OPENCODE, maker="Anomaly Innovations, Inc.", kind="command",
+    about=("OpenCode 2, an open source coding agent: a full-screen terminal interface whose agent reads, edits and "
+           "runs commands in a folder through a model of a provider's. The plugin starts its own pinned copy in the "
+           "folder you pick against one model server's instance, as the one provider OpenCode may use, with a "
+           "configuration generated for it: what it may do is asked first, and what it would send elsewhere by "
+           "itself is switched off. It never runs OpenCode's own update, uninstall, service or pairing commands."),
+    base="opencode (app/2.3.0/opencode.exe on Windows, app/2.3.0/opencode on Linux, in the plugin's folder)",
+    version=f"{PIN}, the tag v2.3.0 of 2026-11-13 (OpenCode 2 only)",
+    auth=("none of its own toward the model server but the server's key, where one is kept, handed over in its "
+          "environment (LIMINAL_SERVER_KEY) and sent as a bearer token; its private server is behind HTTP Basic with "
+          "a password it generates for each start"),
+    limits=("it keeps 15% of a model's context, and at least 16,000 tokens, free for its compaction: a context under "
+            "16,384 tokens leaves it none"),
+    costs="free (MIT); its hosted models and OpenCode Console are paid, and denied from here",
+    links=(
+        Link("OpenCode documentation", _DOCS, "docs"),
+        Link("The terminal interface and its private server", _page("cli/"), "guide"),
+        Link("Configuration", _page("config/"), "reference"),
+        Link("Providers (an OpenAI-compatible server)", _page("providers/"), "reference"),
+        Link("Models (limits and capabilities)", _page("models/"), "reference"),
+        Link("Permissions", _page("permissions/"), "reference"),
+        Link("Policies", _page("policies/"), "reference"),
+        Link("Instructions (AGENTS.md)", _page("instructions/"), "guide"),
+        Link("Skills", _page("skills/"), "guide"),
+        Link("CLI commands", _page("cli/commands/"), "reference"),
+        Link("Server, web and pairing", _page("cli/web/"), "guide"),
+        Link("HTTP API reference", "https://opencode.ai/docs/api", "reference"),
+        Link("JavaScript client", _page("build/client/"), "sdk"),
+        Link("Network, proxies and certificates", _page("network/"), "guide"),
+        Link("Troubleshooting (its service, logs and paths)", _page("troubleshooting/"), "guide"),
+        Link("OpenCode 2.3.0", _RELEASE, "changelog"),
+        Link("Changelog", "https://opencode.ai/changelog", "changelog"),
+        Link("anomalyco/opencode", _REPO, "source"),
+        Link("Its licence (MIT)", _REPO + "/blob/v2.3.0/LICENSE", "terms"),
+        Link("Its security policy", _REPO + "/blob/v2.3.0/SECURITY.md", "terms"),
+        Link("Its privacy policy (of its hosted services)", "https://opencode.ai/legal/privacy-policy", "terms"),
+    ),
+    areas=(
+        Area("Terminal interface", "the full-screen interface, opencode [directory]: its agent at work in a folder",
+             _page("cli/"),
+             covered=("started in the folder you pick, in a window of its own on Windows or by the lines you paste, "
+                      "with --standalone")),
+        Area("Its private server", "--standalone: a server of its own for one start, on a free port of 127.0.0.1",
+             _page("cli/"),
+             covered=("each start runs one, behind a password it generates, ended with it; the shared service is "
+                      "never looked for")),
+        Area("Configuration", "its files (global, project, system), what it reads and in which order",
+             _page("config/"),
+             covered=("one global folder generated by the plugin (OPENCODE_CONFIG_DIR) and a database of its own "
+                      "(OPENCODE_DB); the folder's own configuration skipped unless chosen under Use…")),
+        Area("Providers and models", "the providers it may use and each model's limits and capabilities",
+             _page("providers/"),
+             covered=("one OpenAI-compatible provider, liminal: the model server's instance, its one model, its "
+                      "context and whether it calls tools; its own look for Ollama, LM Studio and vLLM off")),
+        Area("Permissions", "per-agent rules allowing, asking or denying an action", _page("permissions/"),
+             covered=("shell commands, edits, web fetches and anything outside the folder asked; the plan, explore, "
+                      "title and summary agents' own denials kept after them")),
+        Area("Policies", "allow or deny statements a narrower configuration cannot lift", _page("policies/"),
+             covered="every provider but liminal denied, and every web search provider"),
+        Area("Instructions and skills", "AGENTS.md files and skills given to the model", _page("instructions/"),
+             covered=("the folder's AGENTS.md given while its configuration is skipped; Claude Code's skills not "
+                      "read")),
+        Area("Updates", "its update check and opencode upgrade", _page("config/"),
+             covered="the automatic check switched off (a variable and the generated file); upgrade never run"),
+        Area("Background service", "the shared server of your account (port 28894 on Windows, 49374 elsewhere) "
+                                   "and opencode serve", _page("cli/web/")),
+        Area("Automation", "opencode run: one prompt answered without the interface", _page("cli/commands/")),
+        Area("HTTP API", "its own agent API under /api, on a server of its", "https://opencode.ai/docs/api"),
+        Area("Pairing and remote access", "opencode pair, and a server reached from another machine",
+             _page("cli/web/")),
+        Area("Uninstall", "opencode uninstall: its services stopped, its cache removed", _page("cli/")),
+    ),
+    calls=(
+        Call("opencode --standalone", "the terminal interface in the working folder, on a private server of its own",
+             "Terminal interface",
+             used="what Open… starts, in the folder you pick (Command… shows the same lines)", docs=_page("cli/")),
+        Call("opencode run", "one prompt, answered without the interface", "Automation", docs=_page("cli/commands/")),
+        Call("opencode serve", "a server in the foreground, on a port of its own", "Background service",
+             docs=_page("cli/web/")),
+        Call("opencode service start", "the shared background service started", "Background service",
+             docs=_page("cli/web/")),
+        Call("opencode pair --remote", "its server opened to the internet through a tunnel",
+             "Pairing and remote access", docs=_page("cli/web/")),
+        Call("opencode debug paths", "its folders and its database's path, printed without a server", "Configuration",
+             docs=_page("cli/")),
+        Call("GET /api/info", "its server's version and state", "HTTP API", docs="https://opencode.ai/docs/api"),
+        Call("opencode upgrade", "a newer OpenCode installed over whatever copy it finds", "Updates",
+             docs=_page("cli/commands/"), writes=True),
+        Call("opencode uninstall", "its services stopped and its cache removed, whatever copy it finds", "Uninstall",
+             docs=_page("cli/"), writes=True),
+    ),
+    verified=VERIFIED,
+)
+
+DOWNLOADS_API = Api(
+    name=DOWNLOADS, maker="Anomaly Innovations, Inc. (OpenCode); Andrew Gallant (ripgrep)", kind="feed",
+    about=("What Install downloads, each pinned in the plugin by its name, its size and its sha256 and checked "
+           "against both before it is used: OpenCode's standalone program for this system, and ripgrep, which "
+           "OpenCode's searches run and would otherwise download by itself at its first search."),
+    base=f"opencode.ai/files/bin/{PIN}/ and github.com/BurntSushi/ripgrep/releases/download/{RIPGREP}/",
+    version=f"OpenCode {PIN}; ripgrep {RIPGREP}, the build OpenCode {PIN} pins for each system",
+    auth="none: public files",
+    limits="none named; a download is asked only when you click Install… or Update…",
+    costs="free: OpenCode MIT, ripgrep Unlicense or MIT",
+    links=(
+        Link("Installing OpenCode", _DOCS, "docs"),
+        Link("OpenCode 2.3.0 and its SHA256SUMS", _RELEASE, "changelog"),
+        Link("ripgrep 15.1.0", _RG_RELEASE, "changelog"),
+        Link("BurntSushi/ripgrep", "https://github.com/BurntSushi/ripgrep", "source"),
+        Link("ripgrep's licence (Unlicense or MIT)", "https://github.com/BurntSushi/ripgrep/blob/15.1.0/COPYING",
+             "terms"),
+    ),
+    areas=(
+        Area("OpenCode's archives", "a zip on Windows and a tar.gz on Linux, the program alone at its root",
+             _RELEASE, covered="this system's archive, downloaded as a job, checked, unpacked into app/2.3.0"),
+        Area("ripgrep's archives", "a zip on Windows and a tar.gz on Linux, the program in a folder of its own",
+             _RG_RELEASE, covered="the build OpenCode pins for this system, unpacked into app/2.3.0/rg"),
+        Area("The update service", "opencode.ai's record of the newest release, which follows it", _DOCS),
+    ),
+    calls=(
+        Call("GET opencode-<target>.zip | .tar.gz", "OpenCode's program for one system, from opencode.ai",
+             "OpenCode's archives", used="Install and Update, as a job", docs=_RELEASE),
+        Call("GET ripgrep-15.1.0-<platform>.zip | .tar.gz", "ripgrep for one system, from github.com",
+             "ripgrep's archives", used="Install and Update, as a job, so OpenCode downloads none itself",
+             docs=_RG_RELEASE),
+        Call("GET /update/api/latest/cli/opencode/<file>", "the newest release's file: it moves with every release",
+             "The update service", docs=_DOCS),
+    ),
+    verified=VERIFIED,
+)
+
+APIS = (OPENCODE_API, DOWNLOADS_API)

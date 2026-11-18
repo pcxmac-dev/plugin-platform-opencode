@@ -1,0 +1,2 @@
+# the makers' records and the golden texts are kept byte for byte: a test hashes SHA256SUMS as its release names it
+tests/data/* -text

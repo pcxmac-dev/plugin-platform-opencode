@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plugin-platform-opencode"
+version = "0.1.0"  # the plugin's own release (CHANGELOG.md); the app shows it on the Plugins view
+description = "OpenCode 2 for Liminal: a pinned copy, started against a local model server's instance, local only."
+readme = "README.md"
+requires-python = ">=3.10"
+# the library it plugs into: liminal-libs 1.62.0's AI bases (machines/ai.py and machines/harness.py: the install's
+# job, Use…, Open… and Command…, no pair of Liminal's in what it starts), its pinned download (machines/download.py)
+# and OpenCode's mark in icons.js
+dependencies = ["liminal-libs>=1.62.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.entry-points."liminal.providers"]
+opencode = "plugin_platform_opencode"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
