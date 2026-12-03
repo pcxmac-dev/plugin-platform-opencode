@@ -7,6 +7,9 @@ name = "plugin-platform-opencode"
 version = "0.1.0"  # the plugin's own release (CHANGELOG.md); the app shows it on the Plugins view
 description = "OpenCode 2 for Liminal: a pinned copy, started against a local model server's instance, local only."
 readme = "README.md"
+# licence: 0BSD (LICENSE; what it means, and what the parts that are not Liminal's ask: LICENSE.md). No `license`
+# key yet: the build floor here, setuptools>=68, predates PEP 639's licence expressions (setuptools 77), so none
+# is declared (D21, 2026-12-03). setuptools puts LICENSE and LICENSE.md in the package's metadata by default.
 requires-python = ">=3.10"
 # the library it plugs into: liminal-libs 1.62.0's AI bases (machines/ai.py and machines/harness.py: the install's
 # job, Use…, Open… and Command…, no pair of Liminal's in what it starts), its pinned download (machines/download.py)
